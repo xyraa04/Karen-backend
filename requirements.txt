@@ -1,0 +1,34 @@
+
+# ==========================================
+# KAREN BACKEND - PYTHON DEPENDENCIES
+# ==========================================
+
+# --- Backend Framework ---
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+
+# --- AI / LLM ---
+ollama
+
+# --- Environment Configuration ---
+python-dotenv
+
+# --- Database ---
+sqlalchemy
+aiosqlite
+
+# --- API / HTTP ---
+httpx
+python-multipart
+
+# --- Async Support ---
+anyio
+
+# --- Testing ---
+pytest
+pytest-asyncio
+
+# --- Code Quality ---
+ruff
