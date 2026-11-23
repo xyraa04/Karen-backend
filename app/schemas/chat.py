@@ -7,9 +7,13 @@ class ChatMessage(BaseModel):
     content: str = Field(min_length=1)
 
 
+
+
 class ChatRequest(BaseModel):
-    messages: list[ChatMessage] = Field(min_length=1)
+    conversation_id: str | None = None
+    message: str = Field(min_length=1)
 
 
 class ChatResponse(BaseModel):
+    conversation_id: str
     reply: str
