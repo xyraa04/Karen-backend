@@ -10,7 +10,6 @@ and grow into a capable personal companion.*
 ![Ollama](https://img.shields.io/badge/LLM-Ollama-black)
 ![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)
 ![Status](https://img.shields.io/badge/Status-Active%20Development-orange)
-:::
 
 ------------------------------------------------------------------------
 
