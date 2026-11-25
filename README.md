@@ -1,4 +1,3 @@
-::: {align="center"}
 # KAREN
 
 ### Your Personal AI Assistant
