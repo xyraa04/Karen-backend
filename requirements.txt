@@ -32,3 +32,10 @@ pytest-asyncio
 
 # --- Code Quality ---
 ruff
+
+
+# --- Speech Recognition ---
+faster-whisper
+
+openwakeword 
+sounddevice
