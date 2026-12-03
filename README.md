@@ -1,377 +1,297 @@
 # KAREN
 
-### Your Personal AI Assistant
+### Your private, local-first AI voice assistant.
 
-*A local-first AI assistant built to listen, understand conversations,
-and grow into a capable personal companion.*
+KAREN is a personal AI assistant designed to run locally on your machine. Powered by Ollama, she can understand voice commands, maintain conversation history, and respond using natural speech.
 
-![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)
-![Ollama](https://img.shields.io/badge/LLM-Ollama-black)
-![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Active%20Development-orange)
+The goal is simple: build an intelligent desktop companion that feels natural to interact with while keeping AI processing and personal data under your control.
 
-------------------------------------------------------------------------
+\<p align="center">   \<img src="[https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge\&logo=python\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/Ollama-Local%20LLM-black?style=for-the-badge](https://img.shields.io/badge/Ollama-Local%20LLM-black?style=for-the-badge)" />   \<img src="[https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white](https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge\&logo=fastapi\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/Status-Active%20Development-orange?style=for-the-badge](https://img.shields.io/badge/Status-Active%20Development-orange?style=for-the-badge)" /> \</p>
 
-## Overview
+---
 
-KAREN is a private, local-first personal AI assistant. It is being
-developed around one shared AI backend that can be accessed through
-multiple interfaces, including voice, web, desktop, and future
-integrations.
+## ✨ What is KAREN?
 
-The current voice prototype can:
+KAREN is being developed as a local-first voice assistant with a modular architecture.
 
-1.  Listen for the wake phrase **"Hey KAREN"**.
-2.  Capture a spoken command.
-3.  Transcribe speech using faster-whisper.
-4.  Send the transcribed text to the existing `ChatService`.
-5.  Generate a response using a local Ollama model.
-6.  Save the user message and assistant response in SQLite.
+Instead of relying entirely on cloud-based AI services, KAREN uses locally running models and speech-processing components to handle conversations.
 
-Responses currently appear in the terminal. Spoken responses through
-text-to-speech are planned.
+The long-term vision is to turn KAREN into a personal AI companion that can interact with the desktop, perform useful tasks, remember context, and eventually communicate with physical robots.
 
-## Tech Stack
+## 🧠 Current Features
 
-### Implemented
+| Feature               | Description                                           | Status      |
+| --------------------- | ----------------------------------------------------- | ----------- |
+| Local AI inference    | Generate responses using Ollama                       | Implemented |
+| Voice activation      | Activate using "Hey KAREN"                            | Implemented |
+| Speech recognition    | Convert voice commands into text using Faster-Whisper | Implemented |
+| Voice output          | Generate speech using Piper TTS                       | Integrated  |
+| Voice selection       | Amy medium voice model                                | Configured  |
+| Conversation history  | Store conversations using SQLite                      | Implemented |
+| Async backend         | Asynchronous application architecture                 | Implemented |
+| Silence detection     | Detect when the user finishes speaking                | Implemented |
+| Command timeout       | Handle situations where no speech follows activation  | Implemented |
+| Sleep command         | Put KAREN into standby                                | Implemented |
+| Barge-in interruption | Interrupt KAREN while she is speaking                 | In progress |
 
-  Technology         Purpose
-  ------------------ --------------------------------------------------
-  Python 3.11        Main development language
-  FastAPI            HTTP API for conversations and messages
-  Ollama             Local LLM inference
-  `llama3.2:3b`      Current local chat model
-  Async SQLAlchemy   Asynchronous database access
-  SQLite             Local conversation and message storage
-  Vosk               Wake-phrase recognition with constrained grammar
-  `sounddevice`      Microphone audio capture
-  faster-whisper     Speech-to-text
-  NumPy              Audio array processing
-  SciPy              Audio resampling and signal processing
+*Feature status reflects the current development stage.*
 
-### Planned
+## 🗣️ Voice Interaction
 
-  -----------------------------------------------------------------------
-  Technology / capability             Planned purpose
-  ----------------------------------- -----------------------------------
-  Piper TTS                           Offline text-to-speech
+The current voice pipeline:
 
-  Desktop UI framework                Desktop application
-
-  Memory components                   Long-term memory and retrieval
-
-  Tool integrations                   Controlled local actions and
-                                      external capabilities
-  -----------------------------------------------------------------------
-
-> Planned items are not part of the current working implementation.
-
-## Architecture
-
-KAREN is designed around a shared application backend with multiple ways
-to interact with it.
-
-``` text
-                         KAREN
-                           |
-          +----------------+----------------+
-          |                |                |
-     Voice Runtime      Web Client      Future Clients
-          |                |           Desktop / Mobile
-   Microphone Input     FastAPI API
-          |
-   Wake Phrase: Vosk
-          |
-   Speech-to-Text
-   faster-whisper
-          |
-          +----------------+
-                           |
-                       ChatService
-                           |
-          +----------------+----------------+
-          |                |                |
-    Context Builder   Prompt Builder   Conversation
-                                      Repository
-          |                |                |
-          +----------------+----------------+
-                           |
-                      OllamaClient
-                           |
-                    Local Ollama Model
-                           |
-                     Assistant Reply
-                           |
-                    SQLite Database
+```text
+          Microphone
+               |
+               v
+        Wake Word Detection
+          "Hey KAREN"
+               |
+               v
+        Command Recording
+               |
+               v
+        Faster-Whisper
+       Speech-to-Text
+               |
+               v
+          ChatService
+               |
+               v
+         Ollama (LLM)
+               |
+               v
+        Response Generation
+               |
+               v
+           Piper TTS
+               |
+               v
+            Speaker
 ```
 
-### Main Components
+### Example interaction
 
-**Voice Runtime**
+```text
+You: Hey KAREN
 
-Coordinates live voice interaction. It reads microphone frames, checks
-for the wake phrase, captures a command, sends audio to Whisper, and
-passes the resulting text to `ChatService`.
+KAREN: Yes boss. I'm listening.
 
-**FastAPI**
+You: Explain binary search.
 
-Exposes HTTP endpoints for external clients. Current capabilities
-include creating, listing, retrieving, and deleting conversations,
-sending messages, and retrieving conversation messages.
+KAREN: Binary search is an efficient searching
+algorithm that works on sorted data...
 
-**ChatService**
+You: Hey KAREN!
 
-The shared application service that validates a conversation, saves the
-user message, retrieves conversation history, builds context and a
-prompt, calls Ollama, saves the assistant response, and returns it.
-
-**Context and Prompt Management**
-
-Separate modules handle context construction, context token budgeting,
-prompt building, and token counting.
-
-**Database**
-
-SQLite stores conversations and messages. Voice interactions are stored
-as transcribed text. Temporary WAV audio is deleted after transcription;
-permanent audio recording is not currently implemented.
-
-## How the Conversation Flow Works
-
-### Voice
-
-``` text
-Start KAREN
-    |
-Create a conversation (unless an existing ID is supplied)
-    |
-Listen for "Hey KAREN"
-    |
-Capture spoken command
-    |
-Transcribe audio with Whisper
-    |
-Call ChatService(conversation_id, message)
-    |
-Save user message
-    |
-Build context and generate response with Ollama
-    |
-Save assistant response
-    |
-Display response
-    |
-Return to wake-phrase listening
+KAREN: Yes boss. I'm listening.
 ```
 
-The same conversation ID is reused throughout the current runtime
-session. Starting KAREN without an ID creates a new conversation. An
-existing conversation can be continued by supplying its ID.
+KAREN is being upgraded with barge-in support so that a new wake phrase can interrupt an ongoing response.
 
-### API
+## 🛠️ Technology Stack
 
-``` text
-Client
-  |
-FastAPI conversation/message routes
-  |
-ChatService
-  |
-ConversationRepository + Context Components
-  |
-OllamaClient
-  |
-SQLite
+### Core & Backend
+
+\<p>
+&#x20; \<img src="[https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white](https://img.shields.io/badge/Python-3776AB?style=flat-square\&logo=python\&logoColor=white)" />
+&#x20; \<img src="[https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white](https://img.shields.io/badge/FastAPI-009688?style=flat-square\&logo=fastapi\&logoColor=white)" />
+&#x20; \<img src="[https://img.shields.io/badge/SQLAlchemy-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white](https://img.shields.io/badge/SQLAlchemy-D71F00?style=flat-square\&logo=sqlalchemy\&logoColor=white)" />
+&#x20; \<img src="[https://img.shields.io/badge/AsyncIO-3776AB?style=flat-square](https://img.shields.io/badge/AsyncIO-3776AB?style=flat-square)" />
+\</p>
+
+### Artificial Intelligence
+
+\<p>
+&#x20; \<img src="[https://img.shields.io/badge/Ollama-000000?style=flat-square](https://img.shields.io/badge/Ollama-000000?style=flat-square)" />
+&#x20; \<img src="[https://img.shields.io/badge/Llama%203.2-Local%20LLM-7B61FF?style=flat-square](https://img.shields.io/badge/Llama%203.2-Local%20LLM-7B61FF?style=flat-square)" />
+\</p>
+
+### Speech & Audio
+
+\<p>
+&#x20; \<img src="[https://img.shields.io/badge/Vosk-Speech%20Recognition-4A90E2?style=flat-square](https://img.shields.io/badge/Vosk-Speech%20Recognition-4A90E2?style=flat-square)" />
+&#x20; \<img src="[https://img.shields.io/badge/Faster--Whisper-STT-674EA7?style=flat-square](https://img.shields.io/badge/Faster--Whisper-STT-674EA7?style=flat-square)" />
+&#x20; \<img src="[https://img.shields.io/badge/Piper-TTS-FF8C42?style=flat-square](https://img.shields.io/badge/Piper-TTS-FF8C42?style=flat-square)" />
+&#x20; \<img src="[https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white](https://img.shields.io/badge/NumPy-013243?style=flat-square\&logo=numpy\&logoColor=white)" />
+&#x20; \<img src="[https://img.shields.io/badge/SciPy-8CAAE6?style=flat-square&logo=scipy&logoColor=white](https://img.shields.io/badge/SciPy-8CAAE6?style=flat-square\&logo=scipy\&logoColor=white)" />
+&#x20; \<img src="[https://img.shields.io/badge/SoundDevice-Audio%20I/O-555555?style=flat-square](https://img.shields.io/badge/SoundDevice-Audio%20I/O-555555?style=flat-square)" />
+\</p>
+
+### Database & Development
+
+\<p>   \<img src="[https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white](https://img.shields.io/badge/SQLite-003B57?style=flat-square\&logo=sqlite\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white](https://img.shields.io/badge/Git-F05032?style=flat-square\&logo=git\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white](https://img.shields.io/badge/GitHub-181717?style=flat-square\&logo=github\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/Pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white](https://img.shields.io/badge/Pytest-0A9EDC?style=flat-square\&logo=pytest\&logoColor=white)" /> \</p>
+
+## 🏗️ Architecture
+
+KAREN follows a modular architecture to keep individual responsibilities separated.
+
+```text
+KAREN-backend/
+│
+├── app/
+│   ├── ai/
+│   │   └── ollama_client.py
+│   │
+│   ├── db/
+│   │   └── database.py
+│   │
+│   ├── repository/
+│   │   └── conversation_repository.py
+│   │
+│   ├── services/
+│   │   ├── chat_service.py
+│   │   └── conversation_service.py
+│   │
+│   └── speech/
+│       ├── micro_phone.py
+│       ├── wake_word_detector.py
+│       ├── whisper_client.py
+│       ├── audio_processor.py
+│       ├── tts_client.py
+│       ├── voice_runtime.py
+│       └── models/
+│           └── piper/
+│
+├── tests/
+│
+├── run_karen.py
+└── requirements.txt
 ```
 
-The voice runtime calls `ChatService` directly. It does not send an HTTP
-request to its own FastAPI routes. The API and voice runtime are
-separate entry points into shared application logic.
+*This is a simplified view of the current architecture, not an exhaustive file listing.*
 
-## Project Structure
-
-High-level view of the backend:
-
-``` text
-app/
-├── ai/
-│   └── ollama_client.py
-├── api/
-│   └── routes/
-│       ├── health.py
-│       ├── conversation_route.py
-│       └── message_route.py
-├── context/
-│   ├── context_builder.py
-│   ├── context_budget_manager.py
-│   ├── prompt_builder.py
-│   └── token_counter.py
-├── core/
-│   ├── config.py
-│   └── prompts.py
-├── db/
-│   ├── models/
-│   ├── base.py
-│   └── database.py
-├── repository/
-│   └── conversation_repository.py
-├── schemas/
-├── services/
-│   ├── chat_service.py
-│   └── conversation_service.py
-├── speech/
-│   ├── models/
-│   ├── audio_processor.py
-│   ├── micro_phone.py
-│   ├── wake_word_detector.py
-│   ├── whisper_client.py
-│   └── voice_runtime.py
-├── main.py
-└── run_karen.py
-```
-
-The exact structure may evolve as development continues.
-
-## Running KAREN
+## 🚀 Getting Started
 
 ### Prerequisites
 
--   Python 3.11
--   Ollama installed and running
--   A local Ollama model pulled
--   A working microphone
+- Python 3.11
+- Ollama
+- A locally available Ollama model
+- A working microphone and speaker
+- Git
 
-### Setup
+### 1. Clone the repository
 
-``` bash
+```bash
+git clone https://github.com/xyraa04/Karen-backend.git
+
+cd Karen-backend
+```
+
+### 2. Create a virtual environment
+
+```bash
 python3.11 -m venv .karen
+
 source .karen/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
 pip install -r requirements.txt
 ```
 
-Make sure the configured Ollama model is available. For example:
+### 4. Start Ollama
 
-``` bash
+```bash
+ollama serve
+```
+
+In another terminal, download the model:
+
+```bash
 ollama pull llama3.2:3b
 ```
 
-Configure the project's environment/settings, including the Ollama host,
-model, database URL, and context settings.
+### 5. Start KAREN
 
-### Start the voice assistant
-
-From the backend project root:
-
-``` bash
-python -m app.run_karen
+```bash
+python run_karen.py
 ```
 
-To continue an existing conversation:
+Say:
 
-``` bash
-python -m app.run_karen --conversation-id YOUR_CONVERSATION_ID
+```text
+Hey KAREN
 ```
 
-Press `Ctrl+C` to stop the voice runtime.
+And start talking.
 
-### Start the API server
+## 🧪 Testing
 
-``` bash
-uvicorn app.main:app --reload
+KAREN uses Pytest for testing individual components.
+
+Run the test suite:
+
+```bash
+pytest -v
 ```
 
-The API server and voice runtime are separate processes. They can use
-the same configured database, but the voice runtime does not need to
-call the API over HTTP.
+Run tests with additional output:
 
-## Current Project Status
+```bash
+pytest -v -s
+```
 
-  Capability                                  Status
-  ------------------------------------------- -------------------
-  FastAPI backend and lifecycle               Implemented
-  Conversation creation and management        Implemented
-  Message persistence                         Implemented
-  Ollama integration                          Implemented
-  Context building and token budgeting        Implemented
-  Microphone audio capture                    Implemented
-  "Hey KAREN" wake-phrase detection           Working prototype
-  Whisper speech-to-text                      Integrated
-  Voice runtime calling `ChatService`         Working prototype
-  Spoken responses through TTS                Planned
-  Persistent active-conversation management   Planned
-  Long-term personal memory                   Planned
-  Desktop and mobile interfaces               Planned
+## 🗺️ Roadmap
 
-The wake-phrase implementation uses Vosk speech recognition with a
-constrained grammar. It is a working prototype, not a dedicated
-low-power wake-word engine. False activations, background noise, and
-microphone behavior may need further tuning.
+KAREN is actively evolving. The following are planned development areas, not claims of existing functionality.
 
-## Future Roadmap
+- [x] Local LLM integration with Ollama
+- [x] Conversation persistence
+- [x] Wake-word detection
+- [x] Speech-to-text integration
+- [x] Microphone buffering improvements
+- [x] Piper text-to-speech integration
+- [x] Basic voice interaction loop
+- [x] Sleep / standby command
+- [ ] Reliable voice interruption (barge-in)
+- [ ] Improved acoustic echo handling
+- [ ] Long-term conversational memory
+- [ ] Context-aware assistant
+- [ ] Desktop interface
+- [ ] Tool execution and automation
+- [ ] Robotics integration
 
-### 1. Complete Voice Interaction
+## 🔒 Local-First Philosophy
 
--   Integrate offline text-to-speech using Piper.
--   Make KAREN speak generated responses.
--   Tune microphone capture and silence detection.
--   Improve wake-phrase reliability and reduce false activations.
--   Handle empty or inaccurate transcriptions more gracefully.
+KAREN is being designed around privacy and local execution.
 
-### 2. Conversation Management
+The intention is to keep speech processing, language-model inference, and conversation storage on the user's machine wherever practical.
 
--   Introduce a dedicated `ConversationManager`.
--   Support creating, selecting, switching, and ending conversations.
--   Persist the active conversation across runtime restarts.
--   Allow voice, web, and desktop clients to access the same
-    conversation history.
+Some future integrations may require external services, but local-first operation remains a core design goal.
 
-### 3. Personal Memory
+## 🤖 Future Vision
 
--   Design a memory layer separate from ordinary conversation history.
--   Store useful long-term facts and preferences.
--   Retrieve relevant memories when building context.
--   Give the user control over what KAREN remembers.
+KAREN is not intended to remain just a terminal-based chatbot.
 
-### 4. Desktop Application
+The bigger vision includes:
 
--   Build a desktop interface for chat and voice.
--   Display conversation history.
--   Provide controls for microphone, voice mode, and settings.
--   Connect the interface to the shared backend.
+- A desktop AI companion.
+- Persistent memory and personalized conversations.
+- The ability to interact with applications and system tools.
+- Voice-controlled workflows.
+- Integration with ESP32-based robotics projects.
+- A physical robotic companion powered by KAREN.
 
-### 5. Tools and Automation
+## 📌 Project Status
 
--   Add a controlled tool-execution layer.
--   Enable useful local computer actions.
--   Add integrations when needed.
--   Introduce permission checks and safeguards for actions.
+\<kbd>ACTIVE DEVELOPMENT\</kbd>
 
-### 6. Additional Interfaces
+KAREN is a personal experimental project. Features, architecture, and interfaces are subject to change as development continues.
 
--   Explore mobile access.
--   Consider browser or developer-tool integrations.
--   Keep all interfaces connected to the same conversation and
-    application services.
+## 👨‍💻 Author
 
-## Design Principles
+**Rohan Hudati**
 
--   **Local-first:** Prefer local models and offline components where
-    practical.
--   **Modular:** Keep voice, API, context, database, and AI
-    responsibilities separate.
--   **Reusable:** Multiple interfaces should share the same application
-    services.
--   **Incremental:** Build and verify one capability at a time.
--   **User-controlled:** Memory, tools, and automation should have clear
-    controls.
--   **No duplicated brains:** Voice, web, and desktop should not become
-    separate chat systems.
+GitHub: [@xyraa04](https://github.com/xyraa04)
 
-------------------------------------------------------------------------
+Project: [KAREN Backend](https://github.com/xyraa04/Karen-backend)
 
-::: {align="center"}
-### KAREN
+---
 
-*One assistant. Multiple interfaces. A continuously evolving system.*
-:::
+\<p align="center">
+&#x20; \<i>Built locally. Designed to listen. Made to think.\</i>
+\</p>
