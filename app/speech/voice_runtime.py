@@ -12,6 +12,7 @@ from app.speech.micro_phone import Microphone
 from app.speech.wake_word_detector import WakeWordDetector
 from app.speech.whisper_client import WhisperClient
 from app.speech.audio_processor import AudioProcessor
+from app.speech.tts_client import TTSClient
 
 
 class VoiceRuntime:
@@ -19,7 +20,7 @@ class VoiceRuntime:
     Coordinates KAREN's voice interaction.
 
     Microphone -> Wake word -> Command capture
-    -> Whisper -> ChatService -> Assistant response
+    -> Whisper -> ChatService -> TTS -> Speaker
     """
 
     def __init__(
@@ -33,12 +34,14 @@ class VoiceRuntime:
         silence_duration: float = 1.2,
         speech_timeout: float = 8.0,
         max_command_duration: float = 15.0,
+        tts_client: TTSClient | None = None,
     ):
         self.microphone = microphone
         self.wake_word_detector = wake_word_detector
         self.whisper_client = whisper_client
         self.chat_service = chat_service
         self.conversation_id = conversation_id
+        self.tts_client = tts_client
 
         self.audio_processor = audio_processor or AudioProcessor()
 
@@ -84,21 +87,18 @@ class VoiceRuntime:
         while True:
             current_time = time.monotonic()
 
-            # No speech detected within the allowed waiting period.
             if not speech_started:
                 if current_time - listening_started_at >= self.speech_timeout:
                     print("KAREN: I didn't hear anything.")
                     return None
 
             else:
-                # Maximum duration is measured from the first speech frame.
                 if current_time - speech_started_at >= self.max_command_duration:
                     break
 
-                # Stop after the configured silence duration.
                 if (
-                last_speech_time is not None
-                and current_time - last_speech_time >= self.silence_duration
+                    last_speech_time is not None
+                    and current_time - last_speech_time >= self.silence_duration
                 ):
                     break
 
@@ -106,8 +106,6 @@ class VoiceRuntime:
                 audio_frame = self.microphone.read(timeout=0.5)
 
             except TimeoutError:
-            # A brief gap in microphone input is not a fatal error.
-            # Loop again so the timing checks above can run.
                 continue
 
             current_time = time.monotonic()
@@ -127,9 +125,6 @@ class VoiceRuntime:
                 last_speech_time = current_time
 
         return frames or None
-
-                
-
 
     async def _handle_command(self):
         """Transcribe a command and send it to ChatService."""
@@ -169,11 +164,21 @@ class VoiceRuntime:
 
             print(f"\nKAREN: {reply}\n")
 
+            # Speak the response if TTS is configured.
+            if self.tts_client is not None and reply.strip():
+                try:
+                    await asyncio.to_thread(
+                        self.tts_client.speak,
+                        reply,
+                    )
+
+                except Exception as exc:
+                    print(f"KAREN TTS error: {exc}")
+
         finally:
             if audio_path is not None:
                 audio_path.unlink(missing_ok=True)
 
-    
     async def run(self):
         """Start the continuous voice interaction loop."""
 
@@ -187,8 +192,8 @@ class VoiceRuntime:
             with self.microphone:
                 while True:
                     audio_frame = await asyncio.to_thread(
-                    self.microphone.read
-                    )   
+                        self.microphone.read
+                    )
 
                     detected = await asyncio.to_thread(
                         self.wake_word_detector.process_frame,
@@ -205,7 +210,6 @@ class VoiceRuntime:
                             print(f"KAREN error: {exc}")
 
                         finally:
-                        # Discard audio captured while KAREN was processing.
                             self.microphone.clear_queue()
                             self.wake_word_detector.reset()
 

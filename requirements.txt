@@ -43,3 +43,6 @@ vosk
 sounddevice
 numpy
 scipy
+
+# --- Text To Speech ---
+piper-tts>=1.8,<2
