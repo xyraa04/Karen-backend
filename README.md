@@ -1,4 +1,4 @@
-# KAREN
+# 👾 KAREN
 
 ### Your private, local-first AI voice assistant.
 
