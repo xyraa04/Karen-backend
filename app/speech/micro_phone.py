@@ -11,7 +11,7 @@ class Microphone:
     Captures audio from the system microphone.
 
     Audio format:
-        Sample rate: 16000 Hz by default
+        Sample rate: 16000 Hz
         Channels: 1 (mono)
         Data type: int16
     """
@@ -22,8 +22,11 @@ class Microphone:
         channels: int = 1,
         block_size: int = 4000,
         device: Optional[int] = None,
-        queue_size: int = 32,
+        queue_size: int = 8,
     ):
+        if queue_size < 1:
+            raise ValueError("queue_size must be at least 1")
+
         self.sample_rate = sample_rate
         self.channels = channels
         self.block_size = block_size
@@ -37,8 +40,8 @@ class Microphone:
         self.is_running = False
         self.dropped_frames = 0
 
-    def _audio_callback(self, indata, frames, time, status):
-        """Called by sounddevice whenever a new audio frame arrives."""
+    def _audio_callback(self, indata, frames, time_info, status):
+        """Called whenever new microphone audio arrives."""
 
         if status:
             print(f"Microphone warning: {status}")
@@ -47,22 +50,41 @@ class Microphone:
 
         try:
             self.audio_queue.put_nowait(audio_frame)
+
         except queue.Full:
-            # Never block the audio callback.
+            # Remove the oldest frame to make room for fresh audio.
+            try:
+                self.audio_queue.get_nowait()
+            except queue.Empty:
+                pass
+
             self.dropped_frames += 1
 
+            try:
+                self.audio_queue.put_nowait(audio_frame)
+            except queue.Full:
+                self.dropped_frames += 1
+
+    def clear_queue(self) -> int:
+        """Remove all buffered audio frames."""
+
+        removed = 0
+
+        while True:
+            try:
+                self.audio_queue.get_nowait()
+                removed += 1
+
+            except queue.Empty:
+                return removed
+
     def start(self):
-        """Open the microphone and start capturing audio."""
+        """Open microphone and start capturing audio."""
 
         if self.is_running:
             return
 
-        # Discard stale frames from a previous session.
-        while not self.audio_queue.empty():
-            try:
-                self.audio_queue.get_nowait()
-            except queue.Empty:
-                break
+        self.clear_queue()
 
         self.stream = sd.InputStream(
             samplerate=self.sample_rate,
@@ -73,38 +95,45 @@ class Microphone:
             callback=self._audio_callback,
         )
 
-        self.stream.start()
+        try:
+            self.stream.start()
+
+        except Exception:
+            self.stream.close()
+            self.stream = None
+            raise
+
         self.is_running = True
 
         print("Microphone started.")
 
     def read(self, timeout: Optional[float] = None) -> np.ndarray:
-        """
-        Return the next captured audio frame.
-
-        timeout:
-            Maximum seconds to wait. None means wait indefinitely.
-        """
+        """Read the next audio frame."""
 
         if not self.is_running:
             raise RuntimeError("Microphone is not running.")
 
         try:
             return self.audio_queue.get(timeout=timeout)
+
         except queue.Empty as exc:
             raise TimeoutError(
                 "No microphone audio received in time."
             ) from exc
 
     def stop(self):
-        """Stop and release the microphone."""
+        """Stop and release microphone."""
 
         if self.stream is not None:
-            self.stream.stop()
-            self.stream.close()
-            self.stream = None
+            try:
+                self.stream.stop()
+            finally:
+                self.stream.close()
+                self.stream = None
 
         self.is_running = False
+        self.clear_queue()
+
         print("Microphone stopped.")
 
     def __enter__(self):

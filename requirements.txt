@@ -34,8 +34,12 @@ pytest-asyncio
 ruff
 
 
+
 # --- Speech Recognition ---
 faster-whisper
+vosk
 
-openwakeword 
+# --- Audio Processing ---
 sounddevice
+numpy
+scipy

@@ -77,38 +77,59 @@ class VoiceRuntime:
         frames = []
         speech_started = False
 
-        start_time = time.monotonic()
+        listening_started_at = time.monotonic()
+        speech_started_at = None
         last_speech_time = None
 
         while True:
-            audio_frame = self.microphone.read(timeout=1.0)
             current_time = time.monotonic()
 
+            # No speech detected within the allowed waiting period.
             if not speech_started:
-                if self.audio_processor.is_silence(audio_frame):
-                    if current_time - start_time >= self.speech_timeout:
-                        print("KAREN: I didn't hear anything.")
-                        return None
+                if current_time - listening_started_at >= self.speech_timeout:
+                    print("KAREN: I didn't hear anything.")
+                    return None
+
+            else:
+                # Maximum duration is measured from the first speech frame.
+                if current_time - speech_started_at >= self.max_command_duration:
+                    break
+
+                # Stop after the configured silence duration.
+                if (
+                last_speech_time is not None
+                and current_time - last_speech_time >= self.silence_duration
+                ):
+                    break
+
+            try:
+                audio_frame = self.microphone.read(timeout=0.5)
+
+            except TimeoutError:
+            # A brief gap in microphone input is not a fatal error.
+            # Loop again so the timing checks above can run.
+                continue
+
+            current_time = time.monotonic()
+            is_silent = self.audio_processor.is_silence(audio_frame)
+
+            if not speech_started:
+                if is_silent:
                     continue
 
                 speech_started = True
+                speech_started_at = current_time
                 print("KAREN: Go ahead.")
 
             frames.append(audio_frame)
 
-            if not self.audio_processor.is_silence(audio_frame):
+            if not is_silent:
                 last_speech_time = current_time
 
-            if (
-                last_speech_time is not None
-                and current_time - last_speech_time >= self.silence_duration
-            ):
-                break
-
-            if current_time - start_time >= self.max_command_duration:
-                break
-
         return frames or None
+
+                
+
 
     async def _handle_command(self):
         """Transcribe a command and send it to ChatService."""
@@ -152,6 +173,7 @@ class VoiceRuntime:
             if audio_path is not None:
                 audio_path.unlink(missing_ok=True)
 
+    
     async def run(self):
         """Start the continuous voice interaction loop."""
 
@@ -165,8 +187,8 @@ class VoiceRuntime:
             with self.microphone:
                 while True:
                     audio_frame = await asyncio.to_thread(
-                        self.microphone.read
-                    )
+                    self.microphone.read
+                    )   
 
                     detected = await asyncio.to_thread(
                         self.wake_word_detector.process_frame,
@@ -178,10 +200,14 @@ class VoiceRuntime:
 
                         try:
                             await self._handle_command()
+
                         except Exception as exc:
                             print(f"KAREN error: {exc}")
 
-                        self.wake_word_detector.reset()
+                        finally:
+                        # Discard audio captured while KAREN was processing.
+                            self.microphone.clear_queue()
+                            self.wake_word_detector.reset()
 
                         print('Waiting for "Hey KAREN"...')
 
