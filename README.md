@@ -6,7 +6,11 @@ KAREN is a personal AI assistant designed to run locally on your machine. Powere
 
 The goal is simple: build an intelligent desktop companion that feels natural to interact with while keeping AI processing and personal data under your control.
 
-\<p align="center">   \<img src="[https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge\&logo=python\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/Ollama-Local%20LLM-black?style=for-the-badge](https://img.shields.io/badge/Ollama-Local%20LLM-black?style=for-the-badge)" />   \<img src="[https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white](https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge\&logo=fastapi\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/Status-Active%20Development-orange?style=for-the-badge](https://img.shields.io/badge/Status-Active%20Development-orange?style=for-the-badge)" /> \</p>
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)
+![Ollama](https://img.shields.io/badge/LLM-Ollama-black)
+![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)
+![Status](https://img.shields.io/badge/Status-Active%20Development-orange)
 
 ---
 
