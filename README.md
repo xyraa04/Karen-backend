@@ -90,42 +90,6 @@ You: Hey KAREN!
 
 KAREN: Yes boss. I'm listening.
 ```
-
-KAREN is being upgraded with barge-in support so that a new wake phrase can interrupt an ongoing response.
-
-## 🛠️ Technology Stack
-
-### Core & Backend
-
-\<p>
-&#x20; \<img src="[https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white](https://img.shields.io/badge/Python-3776AB?style=flat-square\&logo=python\&logoColor=white)" />
-&#x20; \<img src="[https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white](https://img.shields.io/badge/FastAPI-009688?style=flat-square\&logo=fastapi\&logoColor=white)" />
-&#x20; \<img src="[https://img.shields.io/badge/SQLAlchemy-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white](https://img.shields.io/badge/SQLAlchemy-D71F00?style=flat-square\&logo=sqlalchemy\&logoColor=white)" />
-&#x20; \<img src="[https://img.shields.io/badge/AsyncIO-3776AB?style=flat-square](https://img.shields.io/badge/AsyncIO-3776AB?style=flat-square)" />
-\</p>
-
-### Artificial Intelligence
-
-\<p>
-&#x20; \<img src="[https://img.shields.io/badge/Ollama-000000?style=flat-square](https://img.shields.io/badge/Ollama-000000?style=flat-square)" />
-&#x20; \<img src="[https://img.shields.io/badge/Llama%203.2-Local%20LLM-7B61FF?style=flat-square](https://img.shields.io/badge/Llama%203.2-Local%20LLM-7B61FF?style=flat-square)" />
-\</p>
-
-### Speech & Audio
-
-\<p>
-&#x20; \<img src="[https://img.shields.io/badge/Vosk-Speech%20Recognition-4A90E2?style=flat-square](https://img.shields.io/badge/Vosk-Speech%20Recognition-4A90E2?style=flat-square)" />
-&#x20; \<img src="[https://img.shields.io/badge/Faster--Whisper-STT-674EA7?style=flat-square](https://img.shields.io/badge/Faster--Whisper-STT-674EA7?style=flat-square)" />
-&#x20; \<img src="[https://img.shields.io/badge/Piper-TTS-FF8C42?style=flat-square](https://img.shields.io/badge/Piper-TTS-FF8C42?style=flat-square)" />
-&#x20; \<img src="[https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white](https://img.shields.io/badge/NumPy-013243?style=flat-square\&logo=numpy\&logoColor=white)" />
-&#x20; \<img src="[https://img.shields.io/badge/SciPy-8CAAE6?style=flat-square&logo=scipy&logoColor=white](https://img.shields.io/badge/SciPy-8CAAE6?style=flat-square\&logo=scipy\&logoColor=white)" />
-&#x20; \<img src="[https://img.shields.io/badge/SoundDevice-Audio%20I/O-555555?style=flat-square](https://img.shields.io/badge/SoundDevice-Audio%20I/O-555555?style=flat-square)" />
-\</p>
-
-### Database & Development
-
-\<p>   \<img src="[https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white](https://img.shields.io/badge/SQLite-003B57?style=flat-square\&logo=sqlite\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white](https://img.shields.io/badge/Git-F05032?style=flat-square\&logo=git\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white](https://img.shields.io/badge/GitHub-181717?style=flat-square\&logo=github\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/Pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white](https://img.shields.io/badge/Pytest-0A9EDC?style=flat-square\&logo=pytest\&logoColor=white)" /> \</p>
-
 ## 🏗️ Architecture
 
 KAREN follows a modular architecture to keep individual responsibilities separated.
@@ -282,13 +246,13 @@ The bigger vision includes:
 
 ## 📌 Project Status
 
-\<kbd>ACTIVE DEVELOPMENT\</kbd>
+### ACTIVE DEVELOPMENT: 
 
 KAREN is a personal experimental project. Features, architecture, and interfaces are subject to change as development continues.
 
 ## 👨‍💻 Author
 
-**Rohan Hudati**
+** SUBHRO KOLAY **
 
 GitHub: [@xyraa04](https://github.com/xyraa04)
 
