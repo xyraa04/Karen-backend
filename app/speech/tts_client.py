@@ -84,9 +84,7 @@ class TTSClient:
 
         return audio, sample_rate
 
-    def speak(self, text: str) -> None:
-        """Generate and play speech through the selected audio device."""
-
+    def speak(self, text: str):
         audio, sample_rate = self.synthesize(text)
 
         if audio.size == 0:
@@ -96,10 +94,13 @@ class TTSClient:
             audio,
             samplerate=sample_rate,
             device=self.device,
-            blocking=True,
+         blocking=False,
         )
 
     def stop(self) -> None:
         """Stop current audio playback."""
 
         sd.stop()
+
+    def is_speaking(self) -> bool:
+        return sd.get_stream().active if sd.get_stream() else False

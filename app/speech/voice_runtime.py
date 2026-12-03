@@ -21,6 +21,9 @@ class VoiceRuntime:
 
     Microphone -> Wake word -> Command capture
     -> Whisper -> ChatService -> TTS -> Speaker
+
+    Supports barge-in: saying "Hey KAREN" while KAREN
+    speaks will stop playback and start a new command.
     """
 
     def __init__(
@@ -52,7 +55,7 @@ class VoiceRuntime:
         self.sample_rate = microphone.sample_rate
 
     def _save_audio(self, frames: list[np.ndarray]) -> Path:
-        """Save microphone frames as a temporary WAV file."""
+        """Save captured microphone frames as a temporary WAV file."""
 
         audio = np.concatenate(
             [frame.reshape(-1) for frame in frames]
@@ -73,7 +76,7 @@ class VoiceRuntime:
         return audio_path
 
     def _capture_command(self) -> list[np.ndarray] | None:
-        """Capture speech until silence or the maximum duration."""
+        """Capture speech until silence or maximum duration."""
 
         print("\nKAREN: I'm listening...")
 
@@ -126,61 +129,141 @@ class VoiceRuntime:
 
         return frames or None
 
-    async def _handle_command(self):
-        """Transcribe a command and send it to ChatService."""
+    async def _speak_with_barge_in(self, text: str) -> bool:
+        """
+        Speak without blocking the runtime.
 
-        frames = await asyncio.to_thread(self._capture_command)
+        Monitor the microphone while speaking. If the wake phrase
+        is detected, stop playback and return True.
+        """
 
-        if not frames:
-            return
+        if self.tts_client is None:
+            return False
 
-        audio_path = None
+        # Start non-blocking TTS playback.
+        await asyncio.to_thread(
+            self.tts_client.speak,
+            text,
+        )
 
-        try:
-            audio_path = self._save_audio(frames)
+        interrupted = False
 
-            print("KAREN: Processing your command...")
+        while self.tts_client.is_speaking():
+            try:
+                audio_frame = await asyncio.to_thread(
+                    self.microphone.read,
+                    0.5,
+                )
 
-            transcription = await asyncio.to_thread(
-                self.whisper_client.transcribe,
-                audio_path,
-                "en",
+            except TimeoutError:
+                continue
+
+            detected = await asyncio.to_thread(
+                self.wake_word_detector.process_frame,
+                audio_frame,
             )
 
-            message = transcription["text"].strip()
+            if detected:
+                print("\nKAREN: Wake phrase detected. Stopping speech!")
 
-            if not message:
-                print("KAREN: I couldn't understand that.")
+                self.tts_client.stop()
+                interrupted = True
+                break
+
+        # Remove audio captured during playback.
+        self.microphone.clear_queue()
+        self.wake_word_detector.reset()
+
+        return interrupted
+
+    async def _handle_command(self):
+        """Capture, transcribe and process voice commands."""
+
+        while True:
+            frames = await asyncio.to_thread(
+                self._capture_command
+            )
+
+            if not frames:
+                await self._speak_with_barge_in(
+                    "What's up with you? I'm still here."
+                )
                 return
 
-            print(f"\nYou: {message}")
+            audio_path = None
 
-            response = await self.chat_service.generate_response(
-                conversation_id=self.conversation_id,
-                message=message,
-            )
+            try:
+                audio_path = self._save_audio(frames)
 
-            reply = response.content
+                print("KAREN: Processing your command...")
 
-            print(f"\nKAREN: {reply}\n")
+                transcription = await asyncio.to_thread(
+                    self.whisper_client.transcribe,
+                    audio_path,
+                    "en",
+                )
 
-            # Speak the response if TTS is configured.
-            if self.tts_client is not None and reply.strip():
-                try:
-                    await asyncio.to_thread(
-                        self.tts_client.speak,
-                        reply,
+                message = transcription["text"].strip()
+
+                if not message:
+                    await self._speak_with_barge_in(
+                        "I didn't quite catch that. Try again."
+                    )
+                    continue
+
+                # Display transcription, but never speak it.
+                print(f"\nYou: {message}")
+
+                command = message.lower().strip(" .,!?")
+
+                # Handle sleep locally.
+                if command in {
+                    "sleep",
+                    "go to sleep",
+                    "karen sleep",
+                    "karen go to sleep",
+                }:
+                    await self._speak_with_barge_in(
+                        "Going to sleep. Call me whenever you need me."
+                    )
+                    return
+
+                # Generate the AI response.
+                response = await self.chat_service.generate_response(
+                    conversation_id=self.conversation_id,
+                    message=message,
+                )
+
+                reply = response.content
+
+                print(f"\nKAREN: {reply}\n")
+
+                if not reply.strip():
+                    continue
+
+                # Speak the response and monitor for interruption.
+                interrupted = await self._speak_with_barge_in(reply)
+
+                if interrupted:
+                    print("KAREN: Ready for your next question.")
+
+                    # Acknowledge the interruption.
+                    await self._speak_with_barge_in(
+                        "Yes boss. I'm listening."
                     )
 
-                except Exception as exc:
-                    print(f"KAREN TTS error: {exc}")
+                    # Loop back to capture the next command.
+                    continue
 
-        finally:
-            if audio_path is not None:
-                audio_path.unlink(missing_ok=True)
+                # Response finished normally.
+                return
+
+            finally:
+                if audio_path is not None:
+                    audio_path.unlink(missing_ok=True)
 
     async def run(self):
-        """Start the continuous voice interaction loop."""
+        """Start KAREN's continuous voice interaction loop."""
 
         print("\n================================")
         print("       KAREN VOICE MODE")
@@ -204,6 +287,13 @@ class VoiceRuntime:
                         print("\nKAREN ACTIVATED")
 
                         try:
+                            self.microphone.clear_queue()
+                            self.wake_word_detector.reset()
+
+                            await self._speak_with_barge_in(
+                                "Yes boss. I'm listening."
+                            )
+
                             await self._handle_command()
 
                         except Exception as exc:
@@ -216,4 +306,7 @@ class VoiceRuntime:
                         print('Waiting for "Hey KAREN"...')
 
         except KeyboardInterrupt:
+            if self.tts_client is not None:
+                self.tts_client.stop()
+
             print("\nKAREN voice mode stopped.")
