@@ -12,16 +12,21 @@ from app.speech.micro_phone import Microphone
 from app.speech.wake_word_detector import WakeWordDetector
 from app.speech.whisper_client import WhisperClient
 from app.speech.audio_processor import AudioProcessor
+from app.speech.tts_client import TTSClient
 from app.speech.voice_runtime import VoiceRuntime
 
 
 async def main():
-    parser = argparse.ArgumentParser(description="Start KAREN voice assistant")
+    parser = argparse.ArgumentParser(
+        description="Start KAREN voice assistant"
+    )
+
     parser.add_argument(
         "--conversation-id",
         default=None,
         help="Existing conversation ID to continue",
     )
+
     args = parser.parse_args()
 
     await init_db()
@@ -47,6 +52,7 @@ async def main():
                     raise ValueError(
                         f"Conversation not found: {args.conversation_id}"
                     )
+
             else:
                 conversation = await conversation_service.create_conversation(
                     title="KAREN Voice Conversation"
@@ -68,6 +74,7 @@ async def main():
             )
 
             wake_word_detector = WakeWordDetector()
+
             whisper_client = WhisperClient(
                 model_size="base",
                 device="cpu",
@@ -78,6 +85,9 @@ async def main():
                 target_sample_rate=16000,
             )
 
+            # Initialize KAREN's voice.
+            tts_client = TTSClient()
+
             runtime = VoiceRuntime(
                 microphone=microphone,
                 wake_word_detector=wake_word_detector,
@@ -85,6 +95,7 @@ async def main():
                 chat_service=chat_service,
                 conversation_id=conversation_id,
                 audio_processor=audio_processor,
+                tts_client=tts_client,
             )
 
             await runtime.run()
