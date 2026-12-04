@@ -85,6 +85,8 @@ class TTSClient:
         return audio, sample_rate
 
     def speak(self, text: str):
+        """Generate and play speech, blocking the calling thread."""
+
         audio, sample_rate = self.synthesize(text)
 
         if audio.size == 0:
@@ -94,9 +96,10 @@ class TTSClient:
             audio,
             samplerate=sample_rate,
             device=self.device,
-         blocking=False,
-        )
+            blocking=True,
+        )   
 
+   
     def stop(self) -> None:
         """Stop current audio playback."""
 

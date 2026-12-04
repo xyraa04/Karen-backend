@@ -14,7 +14,7 @@ from app.speech.whisper_client import WhisperClient
 from app.speech.audio_processor import AudioProcessor
 from app.speech.tts_client import TTSClient
 from app.speech.voice_runtime import VoiceRuntime
-
+from app.repository.memory_repository import MemoryRepository
 
 async def main():
     parser = argparse.ArgumentParser(
@@ -39,7 +39,9 @@ async def main():
 
         async with AsyncSessionLocal() as session:
             repository = ConversationRepository(session)
+            memory_repository = MemoryRepository(session)
             conversation_service = ConversationService(repository)
+
 
             conversation = None
 
@@ -65,6 +67,7 @@ async def main():
             chat_service = ChatService(
                 ollama_client=ollama_client,
                 conversation_repository=repository,
+                memory_repository=memory_repository
             )
 
             microphone = Microphone(
