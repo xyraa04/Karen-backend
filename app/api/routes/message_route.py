@@ -2,7 +2,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-
+from app.repository.memory_repository import MemoryRepository
 from app.db.database import get_db
 from app.repository.conversation_repository import ConversationRepository
 from app.services.chat_service import ChatService
@@ -31,12 +31,15 @@ async def send_message(
     conversation_id: str,
     payload: MessageCreate,
     request: Request,
+    db: AsyncSession = Depends(get_db),
     repository: ConversationRepository = Depends(get_chat_service)
 ):
-
+    memory_repository = MemoryRepository(db) 
     chat_service = ChatService(
-        request.app.state.ollama_client,
-        repository
+        ollama_client=request.app.state.ollama_client,
+        conversation_repository=repository,
+        memory_repository=memory_repository
+
     )
 
     try:

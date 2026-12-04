@@ -34,7 +34,7 @@ class ContextBudgetManager:
 
         Formula:
         Total context window
-        - System prompt tokens
+        - Actual system prompt tokens
         - Response reserve
         - Formatting overhead
         """

@@ -5,9 +5,12 @@ from app.context.context_budget_manager import ContextBudgetManager
 from app.context.prompt_builder import PromptBuilder
 from app.context.token_counter import TokenCounter
 from app.core.config import settings
-from app.core.prompts import KAREN_SYSTEM_PROMPT
 from app.repository.conversation_repository import ConversationRepository
+from app.repository.memory_repository import MemoryRepository
 from app.db.models import Message
+from app.services.memory_service import MemoryService
+from app.services.memory_extractor import MemoryExtractor
+from app.services.memory_manager import MemoryManager
 
 
 class ChatService:
@@ -15,29 +18,38 @@ class ChatService:
     def __init__(
         self,
         ollama_client: OllamaClient,
-        conversation_repository: ConversationRepository
+        conversation_repository: ConversationRepository,
+        memory_repository: MemoryRepository
     ):
         self.ollama_client = ollama_client
         self.conversation_repository = conversation_repository
 
-        # Shared token counter.
         self.token_counter = TokenCounter()
 
-        # Selects recent conversation messages.
         self.context_builder = ContextBuilder(
             token_counter=self.token_counter,
             max_messages=settings.CONTEXT_MAX_MESSAGES
         )
 
-        # Calculates the available conversation budget.
         self.context_budget_manager = ContextBudgetManager(
             token_counter=self.token_counter,
             max_context_tokens=settings.OLLAMA_NUM_CTX,
             response_reserve=settings.CONTEXT_RESPONSE_RESERVE
         )
 
-        # Constructs the final LLM prompt.
         self.prompt_builder = PromptBuilder()
+
+        # Long-term memory components.
+        self.memory_service = MemoryService(memory_repository)
+
+        self.memory_extractor = MemoryExtractor(
+            ollama_client=ollama_client
+        )
+
+        self.memory_manager = MemoryManager(
+            memory_extractor=self.memory_extractor,
+            memory_service=self.memory_service
+        )
 
     async def generate_response(
         self,
@@ -52,7 +64,7 @@ class ChatService:
         if conversation is None:
             raise ValueError("Conversation not found")
 
-        # 1. Save the incoming user message.
+        # 1. Save incoming user message.
         await self.conversation_repository.save_message(
             conversation_id,
             "user",
@@ -64,30 +76,54 @@ class ChatService:
             conversation_id
         )
 
-        # 3. Calculate the available conversation token budget.
+        # 3. Retrieve long-term memories.
+        memories = await self.memory_service.get_memories()
+
+        memory_contents = [
+            memory.content for memory in memories
+        ]
+
+        # 4. Build system prompt with long-term memories.
+        initial_prompt = self.prompt_builder.build_prompt(
+            context=[],
+            memories=memory_contents
+        )
+
+        system_prompt = initial_prompt[0]["content"]
+
+        # 5. Calculate remaining conversation budget.
         context_budget = (
             self.context_budget_manager.calculate_context_budget(
-                KAREN_SYSTEM_PROMPT
+                system_prompt
             )
         )
 
-        # 4. Select messages within the calculated budget.
+        # 6. Select conversation history.
         context = self.context_builder.build_context(
             messages=history,
             token_budget=context_budget
         )
 
-        # 5. Construct the final LLM prompt.
-        prompt = self.prompt_builder.build_prompt(context)
+        # 7. Construct final prompt.
+        prompt = self.prompt_builder.build_prompt(
+            context=context,
+            memories=memory_contents
+        )
 
-        # 6. Generate the response.
+        # 8. Generate response.
         reply = await self.ollama_client.generate_response(prompt)
 
-        # 7. Save the assistant response.
+        # 9. Save assistant response.
         assistant_message = await self.conversation_repository.save_message(
             conversation_id,
             "assistant",
             reply
         )
+
+        # 10. Extract and save new memories.
+        try:
+            await self.memory_manager.process_messages([message])
+        except Exception as error:
+            print(f"KAREN memory extraction error: {error}")
 
         return assistant_message

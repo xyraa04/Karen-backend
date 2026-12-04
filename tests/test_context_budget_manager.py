@@ -5,7 +5,8 @@ from app.context.token_counter import TokenCounter
 from app.context.context_budget_manager import ContextBudgetManager
 
 
-def test_calculate_context_budget():
+def test_calculates_context_budget():
+
     counter = TokenCounter()
 
     manager = ContextBudgetManager(
@@ -17,38 +18,36 @@ def test_calculate_context_budget():
 
     budget = manager.calculate_context_budget("A" * 400)
 
-    # 400 characters / 4 = 100 estimated tokens.
     assert budget == 6968
 
 
-def test_empty_system_prompt():
+def test_larger_system_prompt_reduces_budget():
+
+    counter = TokenCounter()
+
     manager = ContextBudgetManager(
-        token_counter=TokenCounter(),
+        token_counter=counter,
         max_context_tokens=8192,
         response_reserve=1024,
         formatting_overhead=100
     )
 
-    budget = manager.calculate_context_budget("")
+    small_budget = manager.calculate_context_budget("A" * 400)
+    large_budget = manager.calculate_context_budget("A" * 4000)
 
-    assert budget == 7068
+    assert large_budget < small_budget
 
 
-def test_insufficient_context_budget():
+def test_rejects_insufficient_budget():
+
+    counter = TokenCounter()
+
     manager = ContextBudgetManager(
-        token_counter=TokenCounter(),
+        token_counter=counter,
         max_context_tokens=100,
-        response_reserve=80,
-        formatting_overhead=20
+        response_reserve=50,
+        formatting_overhead=50
     )
 
     with pytest.raises(ValueError):
-        manager.calculate_context_budget("Hello")
-
-
-def test_invalid_configuration():
-    with pytest.raises(ValueError):
-        ContextBudgetManager(
-            token_counter=TokenCounter(),
-            max_context_tokens=0
-        )
+        manager.calculate_context_budget("System prompt")

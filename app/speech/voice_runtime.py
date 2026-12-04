@@ -131,48 +131,62 @@ class VoiceRuntime:
 
     async def _speak_with_barge_in(self, text: str) -> bool:
         """
-        Speak without blocking the runtime.
+        Speak in a background thread while monitoring
+        the microphone for the wake phrase.
 
-        Monitor the microphone while speaking. If the wake phrase
-        is detected, stop playback and return True.
+        Returns True if interrupted.
         """
 
         if self.tts_client is None:
             return False
 
-        # Start non-blocking TTS playback.
-        await asyncio.to_thread(
+        # Start speech in a separate thread.
+        playback_task = asyncio.create_task(
+        asyncio.to_thread(
             self.tts_client.speak,
             text,
+        )
         )
 
         interrupted = False
 
-        while self.tts_client.is_speaking():
-            try:
-                audio_frame = await asyncio.to_thread(
+        try:
+        # Keep listening until speech finishes.
+            while not playback_task.done():
+
+                try:
+                    audio_frame = await asyncio.to_thread(
                     self.microphone.read,
-                    0.5,
+                    0.1,
+                    )
+
+                except TimeoutError:
+                    continue
+
+                detected = await asyncio.to_thread(
+                    self.wake_word_detector.process_frame,
+                    audio_frame,
                 )
 
-            except TimeoutError:
-                continue
+                if detected:
+                    print(
+                        "\nKAREN: Wake phrase detected. "
+                        "Interrupting speech..."
+                        )
 
-            detected = await asyncio.to_thread(
-                self.wake_word_detector.process_frame,
-                audio_frame,
-            )
+                    self.tts_client.stop()
+                    interrupted = True
+                    break
 
-            if detected:
-                print("\nKAREN: Wake phrase detected. Stopping speech!")
+            # Wait for the playback thread to finish.
+            await playback_task
 
+        finally:
+            if interrupted:
                 self.tts_client.stop()
-                interrupted = True
-                break
 
-        # Remove audio captured during playback.
-        self.microphone.clear_queue()
-        self.wake_word_detector.reset()
+            self.microphone.clear_queue()
+            self.wake_word_detector.reset()
 
         return interrupted
 
