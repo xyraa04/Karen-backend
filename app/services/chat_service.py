@@ -79,6 +79,10 @@ class ChatService:
         # 3. Retrieve long-term memories.
         memories = await self.memory_service.get_memories()
 
+        print(
+            f"KAREN: Retrieved {len(memories)} long-term memories."
+        )
+
         memory_contents = [
             memory.content for memory in memories
         ]
@@ -122,7 +126,14 @@ class ChatService:
 
         # 10. Extract and save new memories.
         try:
-            await self.memory_manager.process_messages([message])
+            saved_memories = (
+                await self.memory_manager.process_messages([message])
+            )
+
+            print(
+                f"KAREN: Saved {len(saved_memories)} new memories."
+            )
+
         except Exception as error:
             print(f"KAREN memory extraction error: {error}")
 

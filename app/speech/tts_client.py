@@ -1,6 +1,7 @@
 
 import io
 import wave
+import threading
 from pathlib import Path
 from typing import Optional
 
@@ -32,6 +33,10 @@ class TTSClient:
 
         self.device = device
 
+        self.output_stream = None
+        self.playback_lock = threading.Lock()
+        self.stop_event = threading.Event()
+
         if not self.model_path.exists():
             raise FileNotFoundError(
                 f"Piper voice model not found: {self.model_path}"
@@ -56,13 +61,11 @@ class TTSClient:
 
         audio_buffer = io.BytesIO()
 
-        # Generate WAV audio in memory.
         with wave.open(audio_buffer, "wb") as wav_file:
             self.voice.synthesize_wav(text, wav_file)
 
         audio_buffer.seek(0)
 
-        # Extract audio samples and sample rate.
         with wave.open(audio_buffer, "rb") as wav_file:
             sample_rate = wav_file.getframerate()
             channels = wav_file.getnchannels()
@@ -85,25 +88,75 @@ class TTSClient:
         return audio, sample_rate
 
     def speak(self, text: str):
-        """Generate and play speech, blocking the calling thread."""
+        """Generate and play speech using an interruptible output stream."""
 
         audio, sample_rate = self.synthesize(text)
 
         if audio.size == 0:
             return
 
-        sd.play(
-            audio,
-            samplerate=sample_rate,
-            device=self.device,
-            blocking=True,
-        )   
+        print(
+            f"KAREN audio: sample_rate={sample_rate}, "
+            f"shape={audio.shape}, dtype={audio.dtype}"
+        )
 
-   
+        if audio.ndim == 1:
+            audio = audio.reshape(-1, 1)
+
+        self.stop_event.clear()
+
+        stream = None
+
+        try:
+            stream = sd.OutputStream(
+                samplerate=sample_rate,
+                channels=audio.shape[1],
+                dtype="int16",
+                device=self.device,
+                latency="high",
+            )
+
+            with self.playback_lock:
+                self.output_stream = stream
+
+            with stream:
+                chunk_size = 2048
+
+                for start in range(0, len(audio), chunk_size):
+                    if self.stop_event.is_set():
+                        break
+
+                    chunk = audio[start:start + chunk_size]
+                    stream.write(chunk)
+
+        except Exception as exc:
+            if not self.stop_event.is_set():
+                print(f"KAREN playback error: {exc}")
+
+        finally:
+            with self.playback_lock:
+                if self.output_stream is stream:
+                    self.output_stream = None
+
     def stop(self) -> None:
-        """Stop current audio playback."""
+        """Interrupt active playback."""
 
-        sd.stop()
+        self.stop_event.set()
+
+        with self.playback_lock:
+            stream = self.output_stream
+
+        if stream is not None:
+            try:
+                stream.abort()
+            except Exception as exc:
+                print(f"KAREN playback stop warning: {exc}")
 
     def is_speaking(self) -> bool:
-        return sd.get_stream().active if sd.get_stream() else False
+        with self.playback_lock:
+            stream = self.output_stream
+
+            return (
+                stream is not None
+                and stream.active
+            )
